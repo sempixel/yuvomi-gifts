@@ -8,6 +8,10 @@ Gift lists for a [Yuvomi](https://github.com/ulsklyc/yuvomi) household.
 - **The recipient never sees the statuses**, on household and private lists alike. A list for yourself hides them from you too.
 - Only the creator edits a list. Photos accept JPEG, PNG and WebP up to 3 MB.
 
+![Gift lists, as the household sees them](docs/liste-cadeaux.png)
+
+![A list as its creator sees it: statuses are shown to the giver only](docs/detail-cadeaux.png)
+
 ## Install
 
 On the machine that runs Yuvomi (Docker or Podman Compose, official repository, HTTPS in front of it):

@@ -47,5 +47,7 @@
   "invalidUrl": "Lien invalide : une adresse http ou https est attendue.",
   "sectionLists": "Listes",
   "sectionGifts": "Cadeaux",
-  "openLink": "Ouvrir le lien"
+  "openLink": "Ouvrir le lien",
+  "giftOne": "cadeau",
+  "giftMany": "cadeaux"
 }

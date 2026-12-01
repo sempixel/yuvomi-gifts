@@ -47,5 +47,7 @@
   "invalidUrl": "Invalid link: an http or https address is expected.",
   "sectionLists": "Lists",
   "sectionGifts": "Gifts",
-  "openLink": "Open link"
+  "openLink": "Open link",
+  "giftOne": "gift",
+  "giftMany": "gifts"
 }

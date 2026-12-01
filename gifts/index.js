@@ -142,7 +142,7 @@ async function showLists() {
         <i data-lucide="gift" aria-hidden="true"></i>
         <span class="list-row__body">
           <span class="list-row__name">${esc(l.title)}</span>
-          <span class="list-row__meta">${esc(L('for'))} ${recipientLabel(l)} · ${esc(L(VISIBILITY_KEYS[l.visibility]))} · ${l.item_count}</span>
+          <span class="list-row__meta">${esc(L('for'))} ${recipientLabel(l)} · ${esc(L(VISIBILITY_KEYS[l.visibility]))} · ${l.item_count} ${l.item_count === 1 ? L('giftOne') : L('giftMany')}</span>
         </span>
       </div>
     </div>`).join('');
