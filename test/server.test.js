@@ -12,6 +12,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const YUVOMI_PORT = 3916;
 const GIFTS_PORT = 3917;
 const HOST = `127.0.0.1:${GIFTS_PORT}`;
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MEMBERS = [
   { id: 1, display_name: 'Mom' },
   { id: 2, display_name: 'Kid' },
@@ -20,10 +21,12 @@ const MEMBERS = [
 
 let fake;
 let sidecar;
+let yuvomiCalls = 0;
 
 before(async () => {
   // Cookie "s=<id>" = session de ce membre. Yuvomi réel répond de la même façon sur ces deux routes.
   fake = createServer((req, res) => {
+    yuvomiCalls++;
     const uid = Number(/s=(\d+)/.exec(req.headers.cookie ?? '')?.[1]);
     const json = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
     if (!MEMBERS.some((m) => m.id === uid)) return json(401, { error: 'Not authenticated.' });
@@ -74,6 +77,7 @@ test('public list: the recipient sees the list and the gift, but not its status'
   assert.equal(asKid.data.list.statuses_visible, false);
   assert.equal(asKid.data.items[0].name, 'Vélo');
   assert.equal('status' in asKid.data.items[0], false);
+  assert.equal('updated_at' in asKid.data.items[0], false);
 
   const asDad = await as(3, 'GET', `/lists/${listId}`);
   assert.equal(asDad.data.items[0].status, 'bought');
@@ -117,18 +121,34 @@ test('no session, invalid input and oversized photo are refused', async () => {
   assert.equal(big.status, 400);
 });
 
+test('photo: content must match its declared type', async () => {
+  const created = await as(1, 'POST', '/lists', { title: 'Faux', visibility: 'household', recipient_name: 'Tonton' });
+  const html = Buffer.from('<html><script>alert(1)</script></html>').toString('base64');
+  const fake = await as(1, 'POST', `/lists/${created.data.list.id}/items`, { name: 'x', photo: `data:image/png;base64,${html}` });
+  assert.equal(fake.status, 400);
+  assert.equal(fake.data.error, 'invalid_photo');
+});
+
+test('unknown sessions cannot flood Yuvomi (it would rate-limit the whole module)', async () => {
+  const before = yuvomiCalls;
+  await Promise.all(Array.from({ length: 200 }, (_, i) =>
+    fetch(`http://${HOST}/api/extensions/gifts/lists`, { headers: { cookie: `s=${900 + i}` } })));
+  // 2 appels Yuvomi par recherche, 120 recherches au plus par minute : sans plafond, 400 appels
+  assert.ok(yuvomiCalls - before <= 240, `Yuvomi called ${yuvomiCalls - before} times`);
+});
+
 test('photo: stored, served with a safe content type, and hidden with the list', async () => {
   const created = await as(1, 'POST', '/lists', { title: 'Photo', visibility: 'private', recipient_user_id: 2, viewer_ids: [3] });
   const listId = created.data.list.id;
-  const png = 'data:image/png;base64,' + Buffer.from('fake-png-bytes').toString('base64');
-  const item = await as(1, 'POST', `/lists/${listId}/items`, { name: 'Lampe', photo: png });
+  const png = Buffer.concat([PNG_SIGNATURE, Buffer.from('rest-of-png')]);
+  const item = await as(1, 'POST', `/lists/${listId}/items`, { name: 'Lampe', photo: 'data:image/png;base64,' + png.toString('base64') });
   const url = item.data.item.photo_url;
   assert.ok(url);
 
   const ok = await fetch(`http://${HOST}${url}`, { headers: { cookie: 's=3' } });
   assert.equal(ok.status, 200);
   assert.equal(ok.headers.get('content-type'), 'image/png');
-  assert.equal(await ok.text(), 'fake-png-bytes');
+  assert.ok(Buffer.from(await ok.arrayBuffer()).equals(png));
 
   const svg = await as(1, 'POST', `/lists/${listId}/items`, { name: 'x', photo: 'data:image/svg+xml;base64,PHN2Zz4=' });
   assert.equal(svg.status, 400);

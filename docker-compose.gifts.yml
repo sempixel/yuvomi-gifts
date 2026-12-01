@@ -5,6 +5,10 @@ services:
     image: node:24-alpine
     container_name: yuvomi-gifts
     restart: unless-stopped
+    # Le sidecar n'a besoin de rien de plus qu'un port et son dossier de données.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     working_dir: /app
     command: ["node", "server.js"]
     # Runs the module's api/ folder as-is: no image build, nothing to maintain.

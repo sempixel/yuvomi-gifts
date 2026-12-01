@@ -44,5 +44,8 @@
   "photoFormat": "Photo rejected: use a JPEG, PNG or WebP image.",
   "photoTooLarge": "Photo too large: 3 MB maximum.",
   "invalidPrice": "Invalid price: a positive number, for example 12.50.",
-  "invalidUrl": "Invalid link: an http or https address is expected."
+  "invalidUrl": "Invalid link: an http or https address is expected.",
+  "sectionLists": "Lists",
+  "sectionGifts": "Gifts",
+  "openLink": "Open link"
 }

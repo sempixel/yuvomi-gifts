@@ -15,6 +15,9 @@ const PHOTO_MAX = 3 * 1024 * 1024;
 const PHOTO_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
 // shortcut: cache de session de 5 s, une déconnexion peut prendre 5 s à être prise en compte, passer à 0 si besoin
 const SESSION_TTL_MS = 5000;
+// shortcut: 120 recherches de session par minute (cache manqué), soit 240 appels à Yuvomi sous sa limite de 300 req/min par IP ; au-delà, refus sans appel
+const LOOKUPS_PER_MIN = 120;
+let lookups = { at: 0, n: 0 };
 
 mkdirSync(dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
@@ -59,8 +62,12 @@ async function yuvomiGet(path, req) {
   const headers = { 'x-forwarded-for': req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '' };
   if (req.headers.cookie) headers.cookie = req.headers.cookie;
   if (req.headers.authorization) headers.authorization = req.headers.authorization;
-  const r = await fetch(YUVOMI + path, { headers });
-  return r.ok ? r.json() : null;
+  try {
+    const r = await fetch(YUVOMI + path, { headers, signal: AbortSignal.timeout(5000) });
+    return r.ok ? r.json() : null;
+  } catch {
+    return null; // Yuvomi muet : refus, pas de plantage
+  }
 }
 
 async function session(req) {
@@ -68,6 +75,10 @@ async function session(req) {
   if (key === '|') return null;
   const hit = sessions.get(key);
   if (hit && Date.now() - hit.at < SESSION_TTL_MS) return hit.s;
+  // Compté avant l'appel : une rafale ne peut pas dépasser le plafond.
+  if (Date.now() - lookups.at >= 60_000) lookups = { at: Date.now(), n: 0 };
+  if (lookups.n >= LOOKUPS_PER_MIN) return null;
+  lookups.n++;
 
   const [me, fam] = await Promise.all([
     yuvomiGet('/api/v1/auth/me', req),
@@ -134,8 +145,8 @@ function presentItem(i, statuses) {
     comment: i.comment,
     url: i.url,
     photo_url: i.photo_type ? `${BASE}/items/${i.id}/photo` : null,
-    ...(statuses ? { status: i.status } : {}),
-    updated_at: i.updated_at,
+    // updated_at trahirait un changement de statut : seulement pour ceux qui voient les statuts.
+    ...(statuses ? { status: i.status, updated_at: i.updated_at } : {}),
   };
 }
 
@@ -167,12 +178,20 @@ function setViewers(listId, ids) {
   for (const id of ids) add.run(listId, id);
 }
 
+// Vérifie le contenu réel (signature du fichier), pas seulement le type déclaré par le navigateur.
+const MAGIC = {
+  'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/png': (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])),
+  'image/webp': (b) => b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP',
+};
+
 function photoOf(v) {
   if (v == null) return null;
   const m = typeof v === 'string' ? PHOTO_RE.exec(v) : null;
   if (!m) throw new Invalid('invalid_photo');
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > PHOTO_MAX) throw new Invalid('photo_too_large');
+  if (!MAGIC[m[1]](buf)) throw new Invalid('invalid_photo');
   return { type: m[1], buf };
 }
 

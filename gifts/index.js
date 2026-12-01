@@ -99,12 +99,27 @@ function showError(err) {
   root.querySelector('.app-page__body')?.prepend(p);
 }
 
+// Cercle du module devant le titre, comme les autres modules (la coque ne l'ajoute qu'aux modules intégrés).
+const seal = () => '<span class="module-seal module-seal--head" aria-hidden="true"><i data-lucide="gift"></i></span>';
+
 function page(toolbarHtml, bodyHtml) {
   root.replaceChildren();
   root.insertAdjacentHTML('beforeend', `
-    <div class="page-toolbar page-toolbar--narrow">${toolbarHtml}</div>
-    <div class="app-page__body"><section class="page-section page-measure">${bodyHtml}</section></div>`);
+    <div class="gifts-page">
+      <div class="page-toolbar page-toolbar--narrow">${toolbarHtml}</div>
+      <div class="app-page__body"><section class="page-section page-measure">${bodyHtml}</section></div>
+    </div>`);
   window.lucide?.createIcons({ el: root });
+}
+
+function backButton(act, id = '') {
+  return `<button type="button" class="btn btn--ghost btn--icon" data-act="${act}" data-id="${id}"
+    aria-label="${esc(L('back'))}" title="${esc(L('back'))}"><i data-lucide="arrow-left" class="icon-md" aria-hidden="true"></i></button>`;
+}
+
+// Point de couleur (8 px) + libellé neutre : le ton ne va jamais dans une pastille remplie.
+function statusLabel(status) {
+  return `<span class="gifts-status"><span class="gifts-status__dot gifts-status__dot--${status}" aria-hidden="true"></span>${esc(L(STATUS_KEYS[status]))}</span>`;
 }
 
 // Bouton icône sans texte visible : le nom passe par aria-label et le titre.
@@ -121,14 +136,20 @@ function recipientLabel(l) {
 
 async function showLists() {
   const { data } = await call('GET', '/lists');
-  const cards = data.map((l) => `
-    <button type="button" class="gifts-card" data-act="open" data-id="${l.id}">
-      <strong>${esc(l.title)}</strong>
-      <span>${esc(L('for'))} ${recipientLabel(l)} · ${esc(L(VISIBILITY_KEYS[l.visibility]))} · ${l.item_count}</span>
-    </button>`).join('');
-  page(`<h1 class="page-toolbar__title">${esc(L('title'))}</h1>
-    <div class="page-toolbar__actions"><button type="button" class="btn btn--primary" data-act="new-list">${esc(L('newList'))}</button></div>`,
-  cards || `<p>${esc(L('empty'))}</p>`);
+  const rows = data.map((l) => `
+    <div class="list-row gifts-row">
+      <div class="list-row__main list-row__main--interactive" role="button" tabindex="0" data-act="open" data-id="${l.id}">
+        <i data-lucide="gift" aria-hidden="true"></i>
+        <span class="list-row__body">
+          <span class="list-row__name">${esc(l.title)}</span>
+          <span class="list-row__meta">${esc(L('for'))} ${recipientLabel(l)} · ${esc(L(VISIBILITY_KEYS[l.visibility]))} · ${l.item_count}</span>
+        </span>
+      </div>
+    </div>`).join('');
+  page(`${seal()}<h1 class="page-toolbar__title">${esc(L('title'))}</h1>
+    <div class="page-toolbar__actions"><button type="button" class="btn btn--primary" data-act="new-list"><i data-lucide="plus" aria-hidden="true"></i>${esc(L('newList'))}</button></div>`,
+  `<h2 class="gifts-section-title u-section-title">${esc(L('sectionLists'))}</h2>
+    ${rows ? `<div class="row-carrier">${rows}</div>` : `<p>${esc(L('empty'))}</p>`}`);
 }
 
 function personChips(selected) {
@@ -192,8 +213,7 @@ function syncConditionals(form) {
 }
 
 async function showListForm(list) {
-  page(`<button type="button" class="btn btn--ghost" data-act="${list ? 'open' : 'lists'}" data-id="${list?.id ?? ''}">${esc(L('back'))}</button>
-    <h1 class="page-toolbar__title">${esc(list ? L('editList') : L('newList'))}</h1>`, listForm(list));
+  page(`${backButton(list ? 'open' : 'lists', list?.id ?? '')}${seal()}<h1 class="page-toolbar__title">${esc(list ? L('editList') : L('newList'))}</h1>`, listForm(list));
   const form = root.querySelector('form');
   form.dataset.id = list?.id ?? '';
   syncConditionals(form);
@@ -201,31 +221,43 @@ async function showListForm(list) {
 
 // ---- Détail d'une liste -----------------------------------------------------
 
+function itemRow(i, l) {
+  const done = l.statuses_visible && (i.status === 'bought' || i.status === 'given');
+  const meta = [i.price != null ? esc(money(i.price)) : '', l.statuses_visible && i.status ? statusLabel(i.status) : '']
+    .filter(Boolean).join(' · ');
+  const media = i.photo_url
+    ? `<img class="gifts-thumb" src="${esc(i.photo_url)}" alt="">`
+    : '<i data-lucide="gift" aria-hidden="true"></i>';
+  // Un éditeur ouvre le cadeau d'un clic ; les autres voient la ligne sans action.
+  const open = l.can_edit ? ' list-row__main--interactive' : '';
+  const action = l.can_edit ? ` role="button" tabindex="0" data-act="edit-item" data-id="${i.id}"` : '';
+  return `
+    <div class="list-row gifts-row${done ? ' gifts-row--done' : ''}">
+      <div class="list-row__main${open}"${action}>
+        ${media}
+        <span class="list-row__body">
+          <span class="list-row__name">${esc(i.name)}</span>
+          ${meta ? `<span class="list-row__meta">${meta}</span>` : ''}
+          ${i.comment ? `<span class="list-row__meta">${esc(i.comment)}</span>` : ''}
+        </span>
+      </div>
+      ${i.url ? `<a class="btn btn--ghost btn--icon" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(L('openLink'))}" title="${esc(L('openLink'))}"><i data-lucide="external-link" class="icon-md" aria-hidden="true"></i></a>` : ''}
+    </div>`;
+}
+
 async function showList(id) {
   const data = await call('GET', `/lists/${id}`);
   state = { list: data.list, items: data.items };
   const l = data.list;
-  // Un éditeur ouvre le cadeau d'un clic ; les autres voient la carte sans action.
-  const itemCards = data.items.map((i) => `
-    <article class="gifts-item${l.can_edit ? ' gifts-item--open' : ''}"${l.can_edit ? ` data-act="edit-item" data-id="${i.id}" role="button" tabindex="0"` : ''}>
-      ${i.photo_url ? `<img class="gifts-photo" src="${esc(i.photo_url)}" alt="">` : ''}
-      <div>
-        <strong>${esc(i.name)}</strong>
-        ${i.price != null ? `<span> · ${esc(money(i.price))}</span>` : ''}
-        ${i.status ? `<span class="gifts-status gifts-status--${esc(i.status)}">${esc(L(STATUS_KEYS[i.status]))}</span>` : ''}
-        ${i.comment ? `<p>${esc(i.comment)}</p>` : ''}
-        ${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(L('link'))}</a>` : ''}
-      </div>
-    </article>`).join('');
   const listActions = l.can_edit
     ? iconButton('edit-list', l.id, 'pencil', L('editList')) + iconButton('del-list', l.id, 'trash-2', L('deleteList'))
     : '';
-  page(`<button type="button" class="btn btn--ghost" data-act="lists">${esc(L('back'))}</button>
-    <h1 class="page-toolbar__title">${esc(l.title)}</h1>
+  page(`${backButton('lists')}${seal()}<h1 class="page-toolbar__title">${esc(l.title)}</h1>
     <div class="page-toolbar__actions">${listActions}</div>`,
   `<p class="gifts-hint">${esc(L('for'))} ${recipientLabel(l)} · ${esc(L(VISIBILITY_KEYS[l.visibility]))}${l.statuses_visible ? '' : ` · ${esc(L('statusesHidden'))}`}</p>
-    ${l.can_edit ? `<div class="gifts-actions"><button type="button" class="btn btn--primary" data-act="new-item" data-id="${l.id}">${esc(L('newItem'))}</button></div>` : ''}
-    ${itemCards || `<p>${esc(L('noItems'))}</p>`}`);
+    <h2 class="gifts-section-title u-section-title">${esc(L('sectionGifts'))}</h2>
+    ${l.can_edit ? `<div class="gifts-actions"><button type="button" class="btn btn--primary" data-act="new-item" data-id="${l.id}"><i data-lucide="plus" aria-hidden="true"></i>${esc(L('newItem'))}</button></div>` : ''}
+    ${data.items.length ? `<div class="row-carrier">${data.items.map((i) => itemRow(i, l)).join('')}</div>` : `<p>${esc(L('noItems'))}</p>`}`);
 }
 
 // ---- Cadeau -----------------------------------------------------------------
@@ -272,8 +304,7 @@ function itemForm(item, statusesVisible) {
 
 function showItemForm(item) {
   pendingPhoto = undefined;
-  page(`<button type="button" class="btn btn--ghost" data-act="open" data-id="${state.list.id}">${esc(L('back'))}</button>
-    <h1 class="page-toolbar__title">${esc(item ? L('editItem') : L('newItem'))}</h1>`,
+  page(`${backButton('open', state.list.id)}${seal()}<h1 class="page-toolbar__title">${esc(item ? L('editItem') : L('newItem'))}</h1>`,
   itemForm(item, state.list.statuses_visible));
   const form = root.querySelector('form');
   form.dataset.id = item?.id ?? '';
@@ -387,7 +418,7 @@ export async function render(container, context) {
   currency = (await api.get('/preferences').catch(() => ({ data: {} }))).data?.currency ?? 'EUR';
   root.addEventListener('click', onClick, { signal });
   root.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-act="edit-item"]')) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-act]')) {
       e.preventDefault();
       e.target.click();
     }

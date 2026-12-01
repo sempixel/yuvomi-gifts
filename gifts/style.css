@@ -1,15 +1,46 @@
-.gifts-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
-.gifts-card {
-  display: flex; flex-direction: column; gap: var(--space-1); width: 100%;
-  margin-block: var(--space-2); padding: var(--space-3); text-align: left;
-  border: 1px solid var(--color-border); border-radius: var(--radius-md);
-  background: var(--color-surface); color: var(--color-text-primary); cursor: pointer;
+/* Module Cadeaux : même grammaire que les modules intégrés (Déchets). Couleurs et tailles viennent des tokens. */
+.gifts-page {
+  --module-accent: #E11D48;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
-.gifts-card span, .gifts-hint { color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+.gifts-section-title { margin: var(--space-4) 0 var(--space-3); }
+.gifts-hint { color: var(--color-text-secondary); font-size: var(--text-sm); }
 .gifts-optional { color: var(--color-text-tertiary); font-weight: var(--font-weight-regular); }
+.gifts-error { color: var(--color-danger, #b91c1c); }
+.gifts-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
+.gifts-danger { margin-top: var(--space-4); }
+
+/* Ligne cadeau : symbole | texte, comme les lignes de Déchets. */
+.gifts-row > .list-row__main { display: flex; align-items: center; gap: var(--space-3); }
+.gifts-row > .list-row__main > .list-row__body {
+  display: grid;
+  gap: var(--space-0h);
+  align-content: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.gifts-row > .list-row__main > :not(.list-row__body) { flex: none; color: var(--module-accent); }
+/* Cadeau acheté ou offert : teinte d'état sur la ligne (visible seulement si les statuts le sont). */
+.gifts-row--done { background: color-mix(in srgb, var(--module-accent) var(--tint-wash), transparent); }
+.gifts-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: var(--radius-sm); }
+
+/* Statut : un point de 8 px et un libellé neutre, sans pastille remplie. */
+.gifts-status { display: inline-flex; align-items: center; gap: var(--space-1); }
+.gifts-status__dot { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--module-accent); }
+.gifts-status__dot--bought { background: var(--color-success); }
+.gifts-status__dot--given { background: var(--color-text-tertiary); }
+
 .gifts-form { display: grid; gap: var(--space-3); }
+.gifts-photo-large {
+  display: block; width: 100%; max-height: 360px; object-fit: contain;
+  border-radius: var(--radius-md); background: var(--color-surface-2);
+}
+
+/* Personnes : pastilles comme Tâches et Budget. Coche masquée, la pastille s'allume en teinte. */
 .gifts-persons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-/* Pastille de personne, comme les membres dans Tâches et Budget : coche masquée, la pastille s'allume. */
 .gifts-person {
   position: relative; display: inline-flex; align-items: center; gap: var(--space-2);
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
@@ -17,27 +48,14 @@
   background: var(--color-surface); color: var(--color-text-secondary); cursor: pointer; font-size: var(--text-sm);
 }
 .gifts-person input { position: absolute; opacity: 0; pointer-events: none; }
-.gifts-person:has(input:checked) { border-color: var(--color-accent); color: var(--color-text-primary); }
-.gifts-person:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.gifts-person:has(input:checked) {
+  border-color: color-mix(in srgb, var(--module-accent) var(--tint-hint), transparent);
+  background: color-mix(in srgb, var(--module-accent) var(--tint-surface), transparent);
+  color: var(--color-text-primary);
+}
+.gifts-person:has(input:focus-visible) { outline: 2px solid var(--module-accent); outline-offset: 2px; }
 .gifts-person__avatar {
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; border-radius: var(--radius-full);
   color: #fff; font-size: 11px; font-weight: var(--font-weight-medium);
 }
-.gifts-item {
-  display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start;
-  padding: var(--space-3); margin-block: var(--space-2);
-  border: 1px solid var(--color-border); border-radius: var(--radius-md);
-}
-.gifts-item p { margin: var(--space-1) 0; color: var(--color-text-secondary); }
-.gifts-item--open { cursor: pointer; }
-.gifts-item--open:hover, .gifts-item--open:focus-visible { border-color: var(--color-accent); }
-.gifts-danger { margin-top: var(--space-4); }
-.gifts-photo-large { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--radius-md); background: var(--color-surface-2); }
-.gifts-photo { width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-sm); }
-.gifts-status {
-  margin-inline-start: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-full);
-  border: 1px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-.gifts-error { color: var(--color-danger, #b91c1c); }
