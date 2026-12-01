@@ -1,0 +1,34 @@
+{
+  "manifestVersion": 1,
+  "id": "gifts",
+  "name": "Gifts",
+  "version": "1.0.0",
+  "description": "Gift lists for a household member or someone outside it, public to the household or private to chosen members.",
+  "entry": "index.js",
+  "style": "style.css",
+  "icon": "gift",
+  "accent": "#E11D48",
+  "menu": {
+    "show": true,
+    "label": "Gifts",
+    "labelKey": "menu",
+    "icon": "gift",
+    "order": 100
+  },
+  "page": {
+    "composition": "reading",
+    "width": "content",
+    "navigation": "standard",
+    "responsive": "standard"
+  },
+  "i18n": {
+    "defaultLocale": "en",
+    "availableLocales": ["en", "fr"]
+  },
+  "capabilities": {
+    "permissions": {
+      "module": { "label": "Gifts", "labelKey": "module", "icon": "gift" }
+    },
+    "api": { "prefix": "/api/extensions/gifts" }
+  }
+}

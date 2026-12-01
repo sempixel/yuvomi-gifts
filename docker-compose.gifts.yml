@@ -1,0 +1,21 @@
+# Sidecar of the Gifts module. Use it next to Yuvomi's own compose file:
+#   docker compose -f docker-compose.yml -f docker-compose.gifts.yml up -d gifts
+services:
+  gifts:
+    image: node:24-alpine
+    container_name: yuvomi-gifts
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server.js"]
+    # Runs the module's api/ folder as-is: no image build, nothing to maintain.
+    volumes:
+      - ${MODULES_DIR:-./modules}/gifts/api:/app:ro
+      - ${GIFTS_DATA_DIR:-./gifts-data}:/data
+    environment:
+      - PORT=3001
+      - GIFTS_DB_PATH=/data/gifts.db
+      # Name of the Yuvomi service on this compose network, reached without leaving the host.
+      - YUVOMI_INTERNAL_URL=${YUVOMI_INTERNAL_URL:-http://yuvomi:3000}
+    ports:
+      # Localhost only: the reverse proxy in front of Yuvomi forwards /api/extensions/gifts/ here.
+      - "127.0.0.1:${GIFTS_HTTP_PORT:-3101}:3001"

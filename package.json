@@ -1,0 +1,15 @@
+{
+  "name": "yuvomi-gifts",
+  "version": "1.0.0",
+  "description": "Gift lists module for Yuvomi (self-hosted family planner)",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "sh -n install.sh && node --test test/access.test.js test/server.test.js",
+    "start": "node api/server.js"
+  }
+}
