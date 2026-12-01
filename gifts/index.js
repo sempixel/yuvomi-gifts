@@ -102,13 +102,12 @@ function showError(err) {
 // Cercle du module devant le titre, comme les autres modules (la coque ne l'ajoute qu'aux modules intégrés).
 const seal = () => '<span class="module-seal module-seal--head" aria-hidden="true"><i data-lucide="gift"></i></span>';
 
+// La racine `.app-page--reading` est fournie par le routeur : on y met l'en-tête et le corps, sans second conteneur.
 function page(toolbarHtml, bodyHtml) {
   root.replaceChildren();
   root.insertAdjacentHTML('beforeend', `
-    <div class="gifts-page">
-      <div class="page-toolbar page-toolbar--narrow">${toolbarHtml}</div>
-      <div class="app-page__body"><section class="page-section page-measure">${bodyHtml}</section></div>
-    </div>`);
+    <div class="page-toolbar page-toolbar--narrow">${toolbarHtml}</div>
+    <div class="app-page__body"><section class="page-section page-measure">${bodyHtml}</section></div>`);
   window.lucide?.createIcons({ el: root });
 }
 
@@ -412,6 +411,7 @@ async function onClick(e) {
 
 export async function render(container, context) {
   root = container;
+  root.classList.add('gifts-page');
   signal = context.signal;
   me = (await api.get('/auth/me')).user;
   members = (await api.get('/family/members')).data;

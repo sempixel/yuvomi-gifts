@@ -30,7 +30,7 @@ The script lists what it will do and asks first. It:
 
 It does **not** edit your reverse proxy. Add the printed block (Caddy or Nginx) before the rule that sends everything to Yuvomi, reload, then turn **Gifts** on in Settings → Modules → Active modules.
 
-Options: `GIFTS_YES=1` (no question), `GIFTS_REF` (branch or tag, default `v1.0.0`), `GIFTS_HTTP_PORT` (default `3101`), `GIFTS_DATA_DIR`.
+Options: `GIFTS_YES=1` (no question), `GIFTS_REF` (branch or tag, default `v1.0.1`), `GIFTS_HTTP_PORT` (default `3101`), `GIFTS_DATA_DIR`.
 
 Requirements: Docker with Compose v2 (or sudo for it), `curl`, `tar`. Not for Umbrel, TrueNAS or Unraid templates, which have no modules folder.
 

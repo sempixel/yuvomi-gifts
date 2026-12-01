@@ -1,6 +1,6 @@
 {
   "name": "yuvomi-gifts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Gift lists module for Yuvomi (self-hosted family planner)",
   "license": "MIT",
   "private": true,

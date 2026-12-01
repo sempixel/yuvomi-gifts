@@ -1,10 +1,6 @@
-/* Module Cadeaux : même grammaire que les modules intégrés (Déchets). Couleurs et tailles viennent des tokens. */
-.gifts-page {
-  --module-accent: #E11D48;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-}
+/* Module Cadeaux : même grammaire que les modules intégrés (Déchets). Couleurs et tailles viennent des tokens.
+   La géométrie de la page (gouttières, largeur) vient de la racine .app-page fournie par le routeur. */
+.gifts-page { --module-accent: #E11D48; }
 
 .gifts-section-title { margin: var(--space-4) 0 var(--space-3); }
 .gifts-hint { color: var(--color-text-secondary); font-size: var(--text-sm); }

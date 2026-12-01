@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "gifts",
   "name": "Gifts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Gift lists for a household member or someone outside it, public to the household or private to chosen members.",
   "entry": "index.js",
   "style": "style.css",

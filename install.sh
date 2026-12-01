@@ -5,7 +5,7 @@
 #
 # Run on the machine that runs Yuvomi:
 #   GIFTS_REPO=sempixel/yuvomi-gifts YUVOMI_DIR=~/yuvomi sh install.sh
-# Optional: GIFTS_REF (branch or tag, default v1.0.0), GIFTS_HTTP_PORT (default 3101),
+# Optional: GIFTS_REF (branch or tag, default v1.0.1), GIFTS_HTTP_PORT (default 3101),
 #           GIFTS_DATA_DIR (default ./gifts-data, relative to YUVOMI_DIR).
 set -eu
 
@@ -41,8 +41,8 @@ if [ -f "$0" ] && [ -d "$(dirname "$0")/gifts" ] && [ -f "$(dirname "$0")/docker
 else
   [ -n "${GIFTS_REPO:-}" ] || die "set GIFTS_REPO=sempixel/yuvomi-gifts"
   SRC=$(mktemp -d)
-  say "Downloading $GIFTS_REPO (${GIFTS_REF:-v1.0.0})"
-  curl -fsSL "https://codeload.github.com/$GIFTS_REPO/tar.gz/${GIFTS_REF:-v1.0.0}" | tar -xz -C "$SRC" --strip-components=1
+  say "Downloading $GIFTS_REPO (${GIFTS_REF:-v1.0.1})"
+  curl -fsSL "https://codeload.github.com/$GIFTS_REPO/tar.gz/${GIFTS_REF:-v1.0.1}" | tar -xz -C "$SRC" --strip-components=1
 fi
 [ -f "$SRC/gifts/module.json" ] || die "no gifts/module.json in the source"
 
