@@ -69,7 +69,8 @@ cp "$SRC/docker-compose.gifts.yml" "$YUVOMI_DIR/docker-compose.gifts.yml"
 
 say "Starting the sidecar"
 cd "$YUVOMI_DIR"
-$DOCKER compose -f docker-compose.yml -f docker-compose.gifts.yml up -d gifts
+# --force-recreate: the code is a mounted folder that Node reads once at start; without it an update keeps the old process.
+$DOCKER compose -f docker-compose.yml -f docker-compose.gifts.yml up -d --force-recreate gifts
 
 # 401 with a fake session means: the sidecar runs AND it reached Yuvomi to ask about the session.
 say "Checking the sidecar"
